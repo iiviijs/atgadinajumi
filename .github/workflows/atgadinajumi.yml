@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Sūtīt testa ziņu uzreiz (atķeksē = tests)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,9 +32,15 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python stream_bot.py --once --window 60
+        run: |
+          if [ "${{ inputs.test }}" = "true" ]; then
+            python stream_bot.py --test
+          else
+            python stream_bot.py --once --window 60
+          fi
 
       - name: Saglabāt stāvokli (lai vienu atgādinājumu nesūtītu divreiz)
+        if: always()
         run: |
           git config user.name "atgadinajumi-bot"
           git config user.email "actions@users.noreply.github.com"
